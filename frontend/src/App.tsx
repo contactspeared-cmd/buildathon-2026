@@ -85,7 +85,6 @@ export default function App() {
   const [reports, setReports] = useState<CommunityReport[]>(fallbackBootstrap.reports);
   const [meta, setMeta] = useState<HubMeta>(fallbackBootstrap.meta);
   const [weather, setWeather] = useState<WeatherData | undefined>(undefined);
-  const [apiLive, setApiLive] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   const t = copy[lang];
@@ -111,12 +110,10 @@ export default function App() {
       } else {
         fetchWeather().then(setWeather).catch(() => {});
       }
-      setApiLive(true);
-      if (showFeedback) notify('Synced with Live Hub API.');
+      if (showFeedback) notify('Synced latest ferry & weather data.');
     } catch {
-      setApiLive(false);
       if (showFeedback) {
-        notify('Live Hub API is waking up or unreachable — showing cached data.');
+        notify('Server is waking up or unreachable — showing cached data.');
       }
     } finally {
       setSyncing(false);
@@ -229,8 +226,7 @@ export default function App() {
       if (res.trip) {
         setTrips((prev) => prev.map((tr) => (tr.id === res.trip!.id ? res.trip! : tr)));
       }
-      setApiLive(true);
-      notify('Community sighting posted to the Live Hub API.');
+      notify('Community sighting posted.');
     } catch {
       const localReport: CommunityReport = {
         id: `REP-${Date.now()}`,
@@ -272,7 +268,6 @@ export default function App() {
     try {
       const res = await patchReport(id, action);
       setReports((prev) => prev.map((r) => (r.id === id ? res.report : r)));
-      setApiLive(true);
       notify(
         action === 'confirm'
           ? 'Sighting confirmed (+1).'
@@ -304,8 +299,7 @@ export default function App() {
     try {
       const res = await patchTrip(id, payload);
       setTrips((prev) => prev.map((tr) => (tr.id === id ? res.trip : tr)));
-      setApiLive(true);
-      notify(`Updated ${res.trip.operator} (${res.trip.id}) on Live Hub API.`);
+      notify(`Updated ${res.trip.operator} (${res.trip.id}).`);
       go('Schedules');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Update failed';
@@ -350,8 +344,7 @@ export default function App() {
     try {
       const res = await postAdvisory(payload);
       setAdvisories((prev) => [res.advisory, ...prev]);
-      setApiLive(true);
-      notify('Advisory published to Live Hub API.');
+      notify('Advisory published.');
       go('Advisories');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Publish failed';
@@ -385,8 +378,7 @@ export default function App() {
       } else {
         fetchWeather().then(setWeather).catch(() => {});
       }
-      setApiLive(true);
-      notify('Live Hub board reset to baseline seed.');
+      notify('Board reset to baseline seed.');
     } catch {
       setTrips(fallbackBootstrap.trips);
       setAdvisories(fallbackBootstrap.advisories);
@@ -457,31 +449,11 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <div
-              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${
-                apiLive
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-[#e8dfc9] bg-[#fbf6e9] text-[#765b32]'
-              }`}
-              title={
-                apiLive
-                  ? 'Connected to live backend API'
-                  : 'Showing resilient cached data while backend wakes up'
-              }
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  apiLive ? 'bg-emerald-600' : 'bg-amber-600'
-                }`}
-              />
-              {apiLive ? 'Live Hub API' : 'Cached Fallback'}
-            </div>
-
             <button
               type="button"
               onClick={() => void syncFromApi(true)}
               aria-label="Refresh hub data"
-              title="Refresh from Live Hub API"
+              title="Refresh ferry & weather data"
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#e0e7e4] bg-[#fafbf8] text-[#293e35] hover:bg-[#eff3ea]"
             >
               <RefreshCw
