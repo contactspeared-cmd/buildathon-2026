@@ -26,12 +26,7 @@ import {
   fetchBootstrap,
   fetchWeather,
   patchReport,
-  patchTrip,
-  postAdvisory,
-  postReport,
-  postReset,
 } from './api/client';
-import { UpdatePage } from './components/UpdatePage';
 import {
   AlternativesPanel,
   Badge,
@@ -55,7 +50,6 @@ import type {
   Language,
   Page,
   Portal,
-  Status,
   Trip,
   WeatherData,
 } from './types';
@@ -211,56 +205,6 @@ export default function App() {
     go('Trip details');
   };
 
-  async function handleSubmitReport(payload: {
-    tripId: string;
-    reporterRole: string;
-    observedStatus: Status;
-    delay: number;
-    note: string;
-    applyToBoard: boolean;
-  }) {
-    const targetTrip = trips.find((tr) => tr.id === payload.tripId);
-    try {
-      const res = await postReport(payload);
-      setReports((prev) => [res.report, ...prev]);
-      if (res.trip) {
-        setTrips((prev) => prev.map((tr) => (tr.id === res.trip!.id ? res.trip! : tr)));
-      }
-      notify('Community sighting posted.');
-    } catch {
-      const localReport: CommunityReport = {
-        id: `REP-${Date.now()}`,
-        tripId: payload.tripId,
-        reporterRole: payload.reporterRole,
-        observedStatus: payload.observedStatus,
-        delay: payload.delay,
-        note: payload.note,
-        confirmations: 1,
-        status: 'pending',
-        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        tripLabel: targetTrip
-          ? `${targetTrip.time} · ${targetTrip.operator} → ${targetTrip.destination}`
-          : payload.tripId,
-      };
-      setReports((prev) => [localReport, ...prev]);
-      if (payload.applyToBoard) {
-        setTrips((prev) =>
-          prev.map((tr) =>
-            tr.id === payload.tripId
-              ? {
-                  ...tr,
-                  status: payload.observedStatus,
-                  delay: payload.delay,
-                  updated: 'Just now (local)',
-                }
-              : tr,
-          ),
-        );
-      }
-      notify('Saved locally (Live API offline).');
-    }
-  }
-
   async function handleModerateReport(
     id: string,
     action: 'confirm' | 'verify' | 'dismiss',
@@ -282,110 +226,7 @@ export default function App() {
           return { ...r, status: 'dismissed' };
         }),
       );
-      notify('Updated sighting locally (Live API offline).');
-    }
-  }
-
-  async function handleStaffUpdateTrip(
-    id: string,
-    payload: {
-      status: Status;
-      delay: number;
-      gate: string;
-      notes: string;
-      staffPin: string;
-    },
-  ) {
-    try {
-      const res = await patchTrip(id, payload);
-      setTrips((prev) => prev.map((tr) => (tr.id === id ? res.trip : tr)));
-      notify(`Updated ${res.trip.operator} (${res.trip.id}).`);
-      go('Schedules');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Update failed';
-      if (msg.toLowerCase().includes('pin')) {
-        notify('Invalid Staff PIN. Use ZAMBO2026 for demo staff updates.');
-        return;
-      }
-      if (payload.staffPin !== 'ZAMBO2026') {
-        notify('Invalid Staff PIN. Use ZAMBO2026 for demo staff updates.');
-        return;
-      }
-      setTrips((prev) =>
-        prev.map((tr) =>
-          tr.id === id
-            ? {
-                ...tr,
-                status: payload.status,
-                delay: payload.delay,
-                gate: payload.gate,
-                notes: payload.notes || tr.notes,
-                updated: 'Just now (local)',
-              }
-            : tr,
-        ),
-      );
-      notify('Trip updated locally (Live API unreachable).');
-      go('Schedules');
-    }
-  }
-
-  async function handleStaffPostAdvisory(payload: {
-    title: string;
-    summary: string;
-    category: string;
-    severity: string;
-    affectedDestinations: string[];
-    affectedOperators: string[];
-    source: string;
-    sourceUrl?: string;
-    staffPin: string;
-  }) {
-    try {
-      const res = await postAdvisory(payload);
-      setAdvisories((prev) => [res.advisory, ...prev]);
-      notify('Advisory published.');
-      go('Advisories');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Publish failed';
-      if (msg.toLowerCase().includes('pin') || payload.staffPin !== 'ZAMBO2026') {
-        notify('Invalid Staff PIN. Use ZAMBO2026 for demo staff updates.');
-        return;
-      }
-      const localAdv: Advisory = {
-        id: `ADV-${Date.now()}`,
-        ...payload,
-        timestamp: 'Just now (local)',
-      };
-      setAdvisories((prev) => [localAdv, ...prev]);
-      notify('Advisory added locally (Live API unreachable).');
-      go('Advisories');
-    }
-  }
-
-  async function handleResetBoard() {
-    try {
-      const data = await postReset();
-      setTrips(data.trips.length ? data.trips : fallbackBootstrap.trips);
-      setAdvisories(
-        data.advisories.length ? data.advisories : fallbackBootstrap.advisories,
-      );
-      setPortals(data.portals.length ? data.portals : fallbackBootstrap.portals);
-      setReports(data.reports);
-      setMeta(data.meta);
-      if (data.weather) {
-        setWeather(data.weather);
-      } else {
-        fetchWeather().then(setWeather).catch(() => {});
-      }
-      notify('Board reset to baseline seed.');
-    } catch {
-      setTrips(fallbackBootstrap.trips);
-      setAdvisories(fallbackBootstrap.advisories);
-      setPortals(fallbackBootstrap.portals);
-      setReports(fallbackBootstrap.reports);
-      setMeta(fallbackBootstrap.meta);
-      notify('Demo board restored from cached baseline.');
+      notify('Updated sighting locally.');
     }
   }
 
@@ -397,16 +238,6 @@ export default function App() {
           <br />
           Last verified: {trip ? trip.updated : meta.lastSynced}
         </p>
-        <button
-          type="button"
-          className="min-h-11 font-medium text-[#35644d] underline underline-offset-4"
-          onClick={() => {
-            if (trip) setSelectedId(trip.id);
-            go('Update');
-          }}
-        >
-          Report outdated info
-        </button>
       </div>
     );
   }
@@ -430,7 +261,6 @@ export default function App() {
                 ['Where to book', t.navBook],
                 ['Advisories', t.navAdvisories],
                 ['Travel guide', t.navGuide],
-                ['Update', t.navUpdate],
               ] as [Page, string][]
             ).map(([key, label]) => (
               <button
@@ -1091,13 +921,6 @@ export default function App() {
                     <h2 className="text-base font-bold text-[#254b40]">
                       Recent community sightings for this sailing
                     </h2>
-                    <button
-                      type="button"
-                      onClick={() => go('Update')}
-                      className="text-xs font-semibold text-[#386751] underline underline-offset-4"
-                    >
-                      Add pier sighting
-                    </button>
                   </div>
                   {tripReports.length > 0 ? (
                     <div className="space-y-3">
@@ -1148,20 +971,11 @@ export default function App() {
 
         {page === 'Advisories' && (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-[#254b40]">
-                  {t.advisoriesTitle}
-                </h1>
-                <p className="mt-3 max-w-2xl leading-7 text-slate-600">{t.advisoriesSubtitle}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => go('Update')}
-                className={`${button} border border-[#d4dfcf] bg-white text-[#254b40]`}
-              >
-                Staff: Post advisory
-              </button>
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-[#254b40]">
+                {t.advisoriesTitle}
+              </h1>
+              <p className="mt-3 max-w-2xl leading-7 text-slate-600">{t.advisoriesSubtitle}</p>
             </div>
 
             <div className="my-6 flex flex-wrap gap-2">
@@ -1308,38 +1122,22 @@ export default function App() {
 
             <div className="mt-6 flex flex-wrap gap-3">
               <button
+                type="button"
                 onClick={() => go('Where to book')}
                 className={`${button} bg-[#386751] text-white`}
               >
-                Find an official booking channel
+                Find a booking channel
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => go('Advisories')}
                 className={`${button} border border-[#d5dfcf] bg-white text-[#386751]`}
               >
                 Sea advisories
               </button>
-              <button onClick={() => go('Update')} className={`${button} text-slate-600`}>
-                Report an update
-              </button>
             </div>
           </>
-        )}
-
-        {page === 'Update' && (
-          <UpdatePage
-            trips={trips}
-            reports={reports}
-            selectedTripId={selectedId}
-            title={t.updateTitle}
-            subtitle={t.updateSubtitle}
-            onSubmitReport={handleSubmitReport}
-            onModerateReport={handleModerateReport}
-            onStaffUpdateTrip={handleStaffUpdateTrip}
-            onStaffPostAdvisory={handleStaffPostAdvisory}
-            onResetBoard={handleResetBoard}
-          />
         )}
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#e0e7dc] pt-5 text-xs text-slate-600">
@@ -1348,11 +1146,12 @@ export default function App() {
             VintaPort · Zamboanga City Ferry Information Hub
           </span>
           <div className="flex flex-wrap items-center gap-5">
-            <button onClick={() => go('Advisories')} className="min-h-11 hover:text-[#254b40]">
+            <button
+              type="button"
+              onClick={() => go('Advisories')}
+              className="min-h-11 hover:text-[#254b40]"
+            >
               Sea advisories
-            </button>
-            <button onClick={() => go('Update')} className="min-h-11 hover:text-[#254b40]">
-              Report an update
             </button>
             <span>Ferries only · Zero ticket fees</span>
           </div>
@@ -1361,7 +1160,7 @@ export default function App() {
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#dfe6d9] bg-white px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#dfe6d9] bg-white px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 md:hidden"
       >
         {(
           [
@@ -1369,7 +1168,6 @@ export default function App() {
             { name: 'Where to book' as Page, label: t.navBook, icon: Ticket },
             { name: 'Advisories' as Page, label: t.navAdvisories, icon: Waves },
             { name: 'Travel guide' as Page, label: t.navGuide, icon: Info },
-            { name: 'Update' as Page, label: t.navUpdate, icon: ShieldCheck },
           ] as const
         ).map((n) => {
           const IconComp = n.icon;

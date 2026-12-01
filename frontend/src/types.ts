@@ -108,7 +108,6 @@ export type Page =
   | 'Where to book'
   | 'Travel guide'
   | 'Advisories'
-  | 'Trip details'
-  | 'Update';
+  | 'Trip details';
 
 export type Language = 'en' | 'cbk' | 'fil';

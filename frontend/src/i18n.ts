@@ -6,7 +6,6 @@ type CopyDict = {
   navBook: string;
   navAdvisories: string;
   navGuide: string;
-  navUpdate: string;
   heroEyebrow: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -20,8 +19,6 @@ type CopyDict = {
   advisoriesSubtitle: string;
   guideTitle: string;
   guideSubtitle: string;
-  updateTitle: string;
-  updateSubtitle: string;
   alternativesTitle: string;
 };
 
@@ -33,7 +30,6 @@ export const copy: Record<Language, CopyDict> = {
     navBook: 'Where to book',
     navAdvisories: 'Advisories',
     navGuide: 'Travel guide',
-    navUpdate: 'Update',
     heroEyebrow: 'A simpler way between islands',
     heroTitle: 'Find your next ferry.',
     heroSubtitle:
@@ -51,9 +47,6 @@ export const copy: Record<Language, CopyDict> = {
     guideTitle: 'A little preparation. A smoother trip.',
     guideSubtitle:
       'Port of Zamboanga terminal tips, ticketing reminders, and what to bring before you board.',
-    updateTitle: 'Community reports & port updates.',
-    updateSubtitle:
-      'Passengers can report live pier observations, and port or operator staff can update sailings and advisories.',
     alternativesTitle: 'Alternative sailings on this route',
   },
   cbk: {
@@ -63,7 +56,6 @@ export const copy: Record<Language, CopyDict> = {
     navBook: 'Donde cumpra',
     navAdvisories: 'Aviso',
     navGuide: 'Guia de viaje',
-    navUpdate: 'Reporta',
     heroEyebrow: 'Mas facil el viaje entre islas',
     heroTitle: 'Busca el di tuyo ferry.',
     heroSubtitle:
@@ -81,9 +73,6 @@ export const copy: Record<Language, CopyDict> = {
     guideTitle: 'Preparacion antes de viaje.',
     guideSubtitle:
       'Consejos na terminal del Puerto de Zamboanga y guia para evita fixer.',
-    updateTitle: 'Reporte del pasajero y operador.',
-    updateSubtitle:
-      'Puede reporta el situacion na puerto o cambia el estado del viaje si tiene autorizacion.',
     alternativesTitle: 'Otro barco disponible na este ruta',
   },
   fil: {
@@ -93,7 +82,6 @@ export const copy: Record<Language, CopyDict> = {
     navBook: 'Saan mag-book',
     navAdvisories: 'Mga Abiso',
     navGuide: 'Gabay sa Biyahe',
-    navUpdate: 'Mag-update',
     heroEyebrow: 'Mas madaling pagtawid sa mga isla',
     heroTitle: 'Hanapin ang susunod mong ferry.',
     heroSubtitle:
@@ -111,9 +99,6 @@ export const copy: Record<Language, CopyDict> = {
     guideTitle: 'Kaunting paghahanda. Mas maayos na biyahe.',
     guideSubtitle:
       'Mga tip sa terminal ng Zamboanga, paalala sa pagbili ng tiket, at mga dapat dalhin bago sumakay.',
-    updateTitle: 'Ulat ng pasahero at port staff.',
-    updateSubtitle:
-      'Maaaring mag-ulat ng aktwal na lagay sa pier o mag-post ng opisyal na abiso ang staff.',
     alternativesTitle: 'Mga alternatibong biyahe sa rutang ito',
   },
 };
