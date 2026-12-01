@@ -17,6 +17,7 @@ build/
 .vercel/
 *.log
 npm-debug.log*
+bun.lock
 
 # Runtime / Local Store
 backend/data/store.json
